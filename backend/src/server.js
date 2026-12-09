@@ -1,7 +1,7 @@
 require('dotenv').config();
 const express = require('express')
 const userRoutes = require('./routes/userRoutes.js')
-const {randomUUId} = require('crypto')
+const requestIdMiddleware = require('./middleware/requestId.js')
 
 const logger = require('pino')({
     level : process.env.LOG_LEVEL || 'debug'
@@ -10,6 +10,31 @@ const logger = require('pino')({
 const app = express();
 
 app.use(express.json());
+app.use(requestIdMiddleware);
+
+app.use((req, res, next) => {
+    res.on('finish', () => {
+        const logData = {
+            requestId : req.requestId,
+            method : req.method,
+            path : req.originalUrl,
+            statuscode : req.statusCode,
+            responseTime : Date.now() - req.startTime
+        };
+
+        if (res.statusCode >= 500) {
+            logger.error(logData, 'Server error response');
+        } 
+        else if (res.statusCode >= 400) {
+            logger.warn(logData, 'Client error response');
+        } 
+        else {
+            logger.info(logData, 'Request completed successfully');
+        }
+    });
+    req.startTime = Date.now();
+    next();
+});
 
 app.use((req, res, next) => {
     logger.debug({
@@ -27,9 +52,10 @@ app.get('/health', (req, res) => {
     });
 });
 
+app.use(requestIdMiddleware)
 app.use('/api/users', userRoutes);
 
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
 app.listen(PORT, ()=>{
     console.log(`App is listening on http://localhost:${PORT}`);
 });

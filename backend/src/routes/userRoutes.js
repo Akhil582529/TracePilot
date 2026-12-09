@@ -6,7 +6,10 @@ let nextId = 1;
 
 //Fetch all users
 router.get('/', (req, res) => {
-    res.status(200).json(users);
+    return res.status(200).json({
+        users,
+        requestId : req.requestId
+    })
 })
 
 //Fetching users via id
@@ -14,11 +17,14 @@ router.get('/:id', (req, res) => {
     const user = users.find(u => u.id == Number(req.params.id));
     if(!user){
         return res.status(400).json({
-            message: "User not found"
+            message: "User not found",
+            requestId :req.requestId
         });
     }
 
-    return res.status(200).json(user);
+    return res.status(200).json({
+        user,
+        requestId : req.requestId});
 })
 
 //create a user
@@ -26,20 +32,22 @@ router.post('/', (req, res)=>{
     const {name, email} = req.body;
     if(!name || !email){
         return res.status(400).json({
-            message: "Name or Email does not exist"
+            message: "Name or Email does not exist",
+            requestId : req.requestId
         });
     }
 
     const newUser = {
-        id : newId++,
+        id : nextId++,
         name,
         email
     };
 
     users.push(newUser);
     
-    res.status(200).json({
-        message: "User created Successfully"
+    return res.status(200).json({
+        message: "User created Successfully",
+        requestId : req.requestId
     })
 })
 
@@ -49,24 +57,27 @@ router.put('/:id', (req, res)=>{
     const user = users.find(u => u.id == Number(req.params.id));
 
     if(!user){
-        res.status(400).json({
-            message : "User did not find"
+        return res.status(400).json({
+            message : "User did not find",
+            requestId : req.requestId
         })
     }
 
     const {name, email} = req.body;
     if(!name || !email){
-        res.status(400).json({
-            message: "Name and email doesn't exist"
+        return res.status(400).json({
+            message: "Name and email doesn't exist",
+            requestId : req.requestId
         });
     }
 
     user.name = name;
     user.email = email;
 
-    res.status(200).json({
+    return res.status(200).json({
         message: "User updated successfully",
-        user
+        user,
+        requestId : req.requestId
     });
 });
 
@@ -76,16 +87,18 @@ router.delete('/:id', (req, res)=>{
     const userIdx = users.findIndex(u => u.id == Number(req.params.id));
 
     if(userIdx == -1){
-        res.status(400).json({
-            message : "user did not find"
+        return res.status(400).json({
+            message : "user did not find",
+            requestId : req.requestId
         });
     }
 
     const deletedUser = users.splice(userIdx, 1);
 
-    res.status(200).json({
+    return res.status(200).json({
         message: "User deleted successfully",
-        user: deletedUser[0]
+        user: deletedUser[0],
+        requestId : req.requestId
     });
 });
 
